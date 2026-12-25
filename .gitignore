@@ -1,0 +1,15 @@
+# Личное и тяжёлое сюда не попадает
+mursor.json*
+kotik.json*
+brain/
+dist/
+*.exe
+# Свои записи звуков: права на них могут быть чужими
+src/sounds-own/
+cat-before-after.png
+cat-new-style.png
+cat-acts.png
+cat-moves.png
+# Рабочие материалы, без исходных кадров бесполезны
+art-tools/
+cat-scenes.png
