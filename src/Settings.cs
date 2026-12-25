@@ -52,7 +52,7 @@ namespace Kotik
     public sealed class SettingsWindow : Window
     {
         readonly Memory real, mem; Memory start; bool auto; readonly Cat cat; readonly SettingsLinks link;
-        readonly CatView model = new CatView { Zoom = 1.85, Doll = true }; readonly Cat doll = new Cat(3); readonly TextBox name; readonly Border[] fill = new Border[4];
+        readonly CatView model = new CatView { Doll = true }; readonly System.Windows.Shapes.Ellipse rug = new System.Windows.Shapes.Ellipse { Fill = Look.Of("#C3D2F4") }; readonly Cat doll = new Cat(3); readonly TextBox name; readonly Border[] fill = new Border[4];
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) }; DateTime was = DateTime.UtcNow;
         readonly TextBlock keyText = Look.Text("", 13.5, Look.Ink, false), days = Look.Text("", 12.5, Look.Faint, false); readonly Button brainButton = new Button { Margin = new Thickness(8, 0, 0, 0) }, keyButton = new Button { Margin = new Thickness(8, 0, 0, 0) }, apply = new Button { Content = "Применить" }, undo = new Button { Content = "Отменить" };
         public FrameworkElement Sheet;
@@ -66,8 +66,7 @@ namespace Kotik
             // Слева — сам кот, кличка и самочувствие
             var left = new StackPanel { Width = 236, Margin = new Thickness(18, 18, 18, 22), VerticalAlignment = VerticalAlignment.Center };
             var stage = new Canvas { Width = 236, Height = 228, ClipToBounds = true };
-            var rug = new System.Windows.Shapes.Ellipse { Width = 212, Height = 40, Fill = Look.Of("#C3D2F4") }; Canvas.SetLeft(rug, 12); Canvas.SetTop(rug, 184); stage.Children.Add(rug);
-            model.Width = model.Height = CatView.Side * model.Zoom; Canvas.SetLeft(model, 112 - CatView.AX * model.Zoom); Canvas.SetTop(model, 208 - CatView.AY * model.Zoom); stage.Children.Add(model);
+            stage.Children.Add(rug); stage.Children.Add(model); Grow(mem.Zoom);
             left.Children.Add(stage);
             left.Children.Add(Label("Кличка"));
             name = new TextBox { Text = mem.Name, MaxLength = 24, FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = Look.Ink, BorderThickness = new Thickness(0), Background = Brushes.Transparent, TextAlignment = TextAlignment.Center, CaretBrush = Look.Ink };
@@ -141,7 +140,7 @@ namespace Kotik
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
             foreach (Button b in new[] { undo, apply }) { b.MinWidth = 118; b.Margin = new Thickness(10, 0, 0, 0); b.FontWeight = FontWeights.SemiBold; foot.Children.Add(b); }
             apply.Background = Look.Of("#F8BF87"); apply.Click += delegate { Commit(); }; undo.Click += delegate { Close(); };
-            right.Children.Add(foot);
+            var last = new DockPanel(); var news = Update.Make(); news.Margin = new Thickness(0, 2, 0, 0); DockPanel.SetDock(news, Dock.Left); last.Children.Add(news); last.Children.Add(foot); right.Children.Add(last);
 
             var both = new DockPanel(); var side = new Border { Background = Look.Sky, CornerRadius = new CornerRadius(20, 0, 0, 20), Child = left }; DockPanel.SetDock(side, Dock.Left); both.Children.Add(side); both.Children.Add(right);
             var sheet = new Border { Background = Look.Paper, CornerRadius = new CornerRadius(20), Child = both, Margin = new Thickness(18), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 22, ShadowDepth = 4, Opacity = 0.32 } };
@@ -204,9 +203,18 @@ namespace Kotik
             int n = Math.Max(1, (int)(DateTime.UtcNow - mem.Born.ToUniversalTime()).TotalDays + 1); days.Text = "С тобой уже " + n + " " + Memory.Days(n);
         }
 
+        /// <summary>Кукла того же размера, что и кот на экране; маленькая стоит чуть выше, чтобы быть посередине.</summary>
+        void Grow(double z)
+        {
+            z = Math.Max(0.5, Math.Min(1.85, z)); double floor = 208 - (1.85 - z) * 38, w = Math.Min(212, 40 + 124 * z), h = w * 0.19;
+            model.Zoom = z; model.Width = model.Height = CatView.Side * z; Canvas.SetLeft(model, 118 - 6 * z / 1.85 - CatView.AX * z); Canvas.SetTop(model, floor - CatView.AY * z);
+            rug.Width = w; rug.Height = h; Canvas.SetLeft(rug, 118 - w / 2); Canvas.SetTop(rug, floor - h * 0.6); model.InvalidateVisual();
+        }
+
         double slow;
         public void Step(double dt)
         {
+            double gap = Math.Min(1.85, mem.Zoom) - model.Zoom; if (gap != 0) Grow(Math.Abs(gap) < 0.004 ? model.Zoom + gap : model.Zoom + gap * (1 - Math.Exp(-dt * 14))); // плавно растёт или уменьшается
             doll.ActT += dt;
             Point at = IsVisible ? Mouse.GetPosition(model) : new Point(400, 60); double x = at.X - CatView.AX * model.Zoom, y = at.Y - 115 * model.Zoom, d = Math.Max(60, Math.Sqrt(x * x + y * y));
             model.LookX = x / d; model.LookY = y / d; model.Tick(dt, doll, 0);

@@ -91,7 +91,7 @@ namespace Kotik
                 if ((glanceIn -= dt) < 0) { glanceIn = 0.9 + rnd.NextDouble() * 3; glanceX = rnd.NextDouble() * 2 - 1; glanceY = rnd.NextDouble() * 1.3 - 0.8; }
                 tx = glanceX; ty = glanceY;
             }
-            double back = tx * face * at0() < -0.45 ? -1 : tx * face > -0.2 || at0() < 1 ? 1 : glanceTo; glanceTo = back;
+            double back = act == Act.Spin ? (actT > Spot && actT < Notice - 0.12 ? -1 : 1) : tx * face * at0() < -0.45 ? -1 : tx * face > -0.2 || at0() < 1 ? 1 : glanceTo; glanceTo = back;
             glanceAt = Math.Max(-1, Math.Min(1, glanceAt + Math.Sign(back - glanceAt) * Math.Min(Math.Abs(back - glanceAt), dt / 0.26))); glance = 2 * Ease((glanceAt + 1) / 2) - 1;
             double k = 1 - Math.Exp(-dt * 18), slow = 1 - Math.Exp(-dt * 6), at = Attention();
             gazeX += (tx - gazeX) * k; gazeY += (ty - gazeY) * k;
@@ -144,12 +144,12 @@ namespace Kotik
             flickT += dt; if (act != Act.Sleep || flickT > 1) flickIn -= dt; if (flickIn < 0) { flickIn = 2.5 + rnd.NextDouble() * 7; flickT = 0; }
             double u = flickT / 0.7, flick = u < 1 ? Math.Pow(Sin(Math.PI * u), 2) * (0.75 + 0.25 * Sin(u * 14)) : 0;
             tail0 = Lim(wagSize * 0.7 * Sin(wagAt) + tailX * 0.5, 24); tail1 = Lim(wagSize * 1.5 * Sin(wagAt - 1.1) + tailX * 0.6 + flick * 14, 34);
-            tipUp = wagSize * (1 + Sin(wagAt - 0.8)) * 0.75 + flick * 15 + Math.Abs(tailX) * 0.3;
+            tipUp = wagSize * (1 + Sin(wagAt - 0.8)) * 0.75 + flick * 15 + Math.Abs(tailX) * 0.3 + Tease() * 55;
             // Лапы в воздухе: на руках перебирает, на спине дрыгает
             double kf = act == Act.Roll ? (kick > 0 ? 24 : 5) : 4.4, ks2 = act == Act.Roll ? (kick > 0 ? 16 : 9) : act == Act.Held ? 13 : act == Act.Sleep && Sin(time * 0.37) > 0.93 ? 6 : 0;
             kickA = Sin(time * kf) * ks2 - (act == Act.Held ? lean * 0.3 : 0); kickB = Sin(time * kf * 0.83 + 1.4) * ks2 * 0.9;
             // На ходу хвост делает один мах за круг шагов, кончик запаздывает
-            double beat = (act == Act.Spin ? actT * 2 : stride / 45) * 2 * Math.PI - 1.9;
+            double beat = stride / 45 * 2 * Math.PI - 1.9;
             stepA = 3 + 11 * Sin(beat) + Lim(tailX * 0.25, 6); stepB = 1 + 9 * Sin(beat - 0.9) + Lim(tailX * 0.35, 8);
             legBack = 0;
             if (act == Act.Stretch) { double v = actT / Math.Max(0.1, Math.Min(actLen, 2.7)); legBack = 46 * Ease((v - 0.56) / 0.14) * (1 - Ease((v - 0.87) / 0.13)) + (v > 0.7 && v < 0.87 ? Sin(time * 38) * 1.2 : 0); }
@@ -217,7 +217,6 @@ namespace Kotik
                 wasAct = was; lastAct = act;
                 if (act == Act.Sleep) { sleepOnBack = !ForceCurl && !cot && (was == Act.Roll || rnd.Next(3) == 0); bitWait = 1.4; }
                 if (act == Act.Hiss) Add("mad", 6 * face, -94);
-                if (was == Act.Spin) yawTo = 99; // докрутить до обычного положения
                 bool down = Low(act), up = Low(was);
                 mixLen = act == Act.Jump || act == Act.Land || act == Act.Bat || was == Act.Bat ? 0.13 : act == Act.Climb ? 0.2 : act == Act.Mount || was == Act.Mount ? 0.16 : act == Act.Stow ? 0.05 : act == Act.Held || was == Act.Fall ? 0.2
                     : down && up ? 0.7 : down ? 0.95 : up ? (act == Act.Walk || act == Act.Run ? 0.4 : 0.6) : act == Act.Run || was == Act.Run ? 0.24 : act == Act.Walk || was == Act.Walk ? 0.38 : 0.34;
@@ -260,9 +259,10 @@ namespace Kotik
                 if (act == Act.Sleep || nap) { if (++dreams % 6 == 4) { Add("dream", 40, -78); bits[bits.Count - 1].Life = 4; bitWait = 3.6; } else { Add("z", 26, -44); bitWait = 1.3; } }
                 else if (act == Act.Dance) { Add("note", rnd.Next(2) == 0 ? -44 : 44, -70); bitWait = 0.6; }
                 else if (act == Act.Knead) { Add("heart", rnd.Next(-20, 30), -72); bitWait = 1.4; }
+                else if (act == Act.Spin && actT > Caught + 1) { Add("heart", rnd.Next(-26, 30), -84); bitWait = 0.55; }
                 else if (act == Act.Pet) { Add("heart", rnd.Next(-20, 30), -78); bitWait = 0.45; }
             }
-            for (int i = bits.Count - 1; i >= 0; i--) { bits[i].Age += dt; if (bits[i].Age > bits[i].Life) bits.RemoveAt(i); }
+            for (int i = bits.Count - 1; i >= 0; i--) { bits[i].Age += dt; if (bits[i].Kind == "z" && act != Act.Sleep && !nap) bits[i].Age = Math.Max(bits[i].Age, bits[i].Life - 0.2); if (bits[i].Age > bits[i].Life) bits.RemoveAt(i); } // проснулся — буквы не висят перед мордой
             Choose(); InvalidateVisual();
         }
 
@@ -288,13 +288,7 @@ namespace Kotik
 
         void Turn(double dt)
         {
-            if (act == Act.Spin)
-            {
-                double spun = YawFor() + face * 3 * 2 * Math.PI * Ease(actT / Math.Min(actLen, 2.4)); // три круга за хвостом
-                Angle(spun, spun + face * 0.35); return;
-            }
             double to = YawFor();
-            if (yawTo == 99) { yaw -= 2 * Math.PI * Math.Round((yaw - to) / 2 / Math.PI); headYaw -= 2 * Math.PI * Math.Round((headYaw - to) / 2 / Math.PI); }
             if (Math.Abs(to - yawTo) > 0.01) { yawFrom = yaw; headFrom = headYaw; yawTo = to; yawT = 0; yawLen = 0.18 + 0.26 * Math.Abs(to - yaw) / Math.PI; shuffle = Math.Abs(to - yaw) > 2 && (act == Act.Sit || act == Act.Look || act == Act.Watch || act == Act.Beg); }
             yawT = Math.Min(yawLen, yawT + dt);
             if (shuffle && yawT < yawLen)
@@ -328,7 +322,7 @@ namespace Kotik
             act = a; actT = t; actLen = 99; time = t; wall = floor; stride = t * (a == Act.Run ? 235 : a == Act.Climb ? 105 : 52); face = f; blink = 3; lid = 1; started = true; shadow = a == Act.Jump || a == Act.Fall || a == Act.Climb || a == Act.Hang || a == Act.Held ? 0 : 1;
             gazeX = LookX; gazeY = LookY; headX = LookX * Attention(); headY = LookY * Attention();
             double beat = t / 0.3 % 1; tap[0] = beat; tap[1] = (beat + 0.5) % 1; keyX[0] = -14; keyX[1] = 14; active = 1;
-            wasAct = a; mix = 1; mixT = 9; Pose().CopyTo(cur, 0); body = null; leaving = soft = false; swapT = 9; Wag(0, true); yaw = headYaw = yawTo = YawFor(); Angle(yaw, yaw); Choose();
+            shownKind = ""; swapAt = -9; wasAct = a; mix = 1; mixT = 9; Pose().CopyTo(cur, 0); body = null; leaving = soft = false; swapT = 9; Wag(0, true); yaw = headYaw = yawTo = YawFor(); Angle(yaw, yaw); Choose();
         }
 
         static double[] Make(double bx, double by, double ba, double rx, double ry, double hx, double hy, double ha,
@@ -493,10 +487,7 @@ namespace Kotik
                     double it = Sin(t * 34);
                     p[BA] = -46; p[HX] = 8; p[HY] = -54 + it * 0.7; p[HA] = -20 + it * 1.5; p[K1X] = -13 + it * 2.5; p[K1Y] = -50 + it * 4; p[EYE] = -1; p[EAR] = 0.3;
                     return p;
-                case Act.Spin:
-                    p = StandPose(); stride = actT * 130; Walk(p);
-                    p[HX] = 25; p[HY] = -59; p[HA] = 6; p[PUP] = 1; p[EAR] = 0.2; p[MOUTH] = 0.4; p[T1X] = -50; p[T1Y] = -36; p[T2X] = -58; p[T2Y] = -52;
-                    return p;
+                case Act.Spin: return ChasePose();
                 case Act.Dance:
                     // Два притопа в секунду, лапы вверх по очереди
                     p = SitPose();
@@ -782,7 +773,8 @@ namespace Kotik
             if (shadow > 0.03 && !cot)
             {
                 dc.PushOpacity(shadow);
-                dc.DrawEllipse(Ground, null, P(cur[BX] * c, 1), 14 + cur[RX] * (0.45 + 0.55 * Math.Abs(c)) * (1 + squash), 5);
+                if (act == Act.Spin && Ringed) dc.DrawEllipse(Ground, null, P(0, 1 - Lift * curl / 2), Mix(44, Radius + 12, curl), 5 + 5 * curl);
+                else dc.DrawEllipse(Ground, null, P(cur[BX] * c, 1), 14 + cur[RX] * (0.45 + 0.55 * Math.Abs(c)) * (1 + squash), 5);
                 dc.Pop();
             }
             if (act == Act.Run && mix > 0.5)
@@ -797,6 +789,8 @@ namespace Kotik
             dc.PushTransform(new RotateTransform(cur[ROT] * (act == Act.Dance ? 1 : c)));
             if (act != Act.Box) Body(dc);
             dc.Pop(); dc.Pop(); dc.Pop();
+            if (act == Act.Spin && actT < Notice) Aha(dc);
+            if (act == Act.Spin && actT > Caught) Stars(dc);
             if (act == Act.Box)
             {
                 DrawCrate(dc, false);

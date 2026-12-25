@@ -131,6 +131,7 @@ namespace Kotik
                 case "hungry": return Any("Мяу! Покорми меня" + who + "!", "Миска пустая. Я проверял. Дважды.", "Кушать хочу… мяу?", "Я сейчас упаду от голода. Вот прямо тут.");
                 case "thanks": return Any("Мур! Вкусно было.", "Спасибо" + who + "! Мррр.", "А добавка будет?");
                 case "caught": return Any("Поймал!", "Ага! Попалась, стрелка!", "Моё!");
+                case "owntail": return Any("Поймал!", "Ага, попался, хвостик!", "Мой хвост. Никому не отдам.");
                 case "purr": return Any("Мррр…", "Мур-мур", "Ещё вот тут, за ушком", "Мрррр ♥");
                 case "wake": return Any("Мяу… Доброе утро", "Выспался!", "Мне снилась рыба");
                 case "bored": return Any("Скучно! Поиграй со мной" + who, "Пошевели стрелкой, а?", "Мяу! Обрати внимание на кота");
@@ -166,6 +167,7 @@ namespace Kotik
             if (Has(text, "помнишь|что ты знаешь")) r.Say = mem.Facts.Count == 0 ? "Пока ничего. Скажи «запомни…»" : "Помню: " + string.Join("; ", mem.Facts.GetRange(Math.Max(0, mem.Facts.Count - 3), Math.Min(3, mem.Facts.Count)).ToArray());
             else if (Has(text, "как тебя зовут|кто ты")) r.Say = "Я " + mem.Name + ". Я тут живу.";
             else if (Has(text, "как (ты|дела)|настроени|голод")) r.Say = Mood(cat);
+            else if (Has(text, "хвост|покрути|кружи")) { r.Action = "spin"; r.Say = "Сейчас я его поймаю!"; }
             else if (Has(text, "сюда|ко мне|иди к|кис")) { r.Say = Any("Бегу!", "Мяу? Иду"); r.Action = "come"; }
             else if (Has(text, "лежанк|полежи|отдохни|приляг")) { r.Say = Any("Моя лежаночка!", "Мур. Пойду прилягу"); r.Action = "cot"; }
             else if (Has(text, "значк|значок|иконк")) { r.Say = Any("Сейчас потрогаю лапкой!", "Они сами качаются. Честно"); r.Action = "icon"; }
@@ -173,7 +175,7 @@ namespace Kotik
             else if (Has(text, "бабоч")) { r.Say = Any("Где бабочка?", "Ловлю!"); r.Action = "moth"; }
             else if (Has(text, "мяч|клуб(ок|к)|апорт")) { r.Say = Any("Клубок! Где клубок?", "Бросай!"); r.Action = "ball"; }
             else if (Has(text, "игра|лови|поймай|мыш")) { r.Say = Any("Сейчас поймаю!", "Стрелка, берегись!"); r.Action = "play"; }
-            else if (Has(text, @"\bсп(и|ать)|спокойной|баю")) { r.Say = Any("Хррр…", "Разбуди к ужину"); r.Action = "sleep"; }
+            else if (Has(text, @"\bсп(и|ите|ать)\b|спокойной|баю")) { r.Say = Any("Хррр…", "Разбуди к ужину"); r.Action = "sleep"; }
             else if (Has(text, "ку(ш|с)а|есть хо|корм|рыб|молок|вкусн")) { r.Say = cat.Hunger > 0.4 ? "Да! Да! Насыпь в миску!" : "Я сыт, но от вкусного не откажусь"; r.Action = "eat"; }
             else if (Has(text, "прыг")) { r.Say = "Хоп!"; r.Action = "jump"; }
             else if (Has(text, "гуля|походи|побегай")) { r.Say = "Пойду осмотрюсь"; r.Action = "walk"; }
@@ -181,7 +183,6 @@ namespace Kotik
             else if (Has(text, "умой|помой")) { r.Action = "groom"; r.Say = "И так красивый"; }
             else if (Has(text, "ког(т|от)|точи|цап")) { r.Action = "scratch"; r.Say = Any("Коготки должны быть острыми", "Шкряб-шкряб!"); }
             else if (Has(text, "танц|пляш")) { r.Action = "dance"; r.Say = Any("Музыку погромче!", "Оп-оп!"); }
-            else if (Has(text, "хвост|покрути|кружи")) { r.Action = "spin"; r.Say = "Сейчас я его поймаю!"; }
             else if (Has(text, "пуз|живот|валя|перевер")) { r.Action = "roll"; r.Say = Any("Только чур не щекотать", "Мррр, чеши"); }
             else if (Has(text, "буханк|булк|хлеб")) { r.Action = "loaf"; r.Say = "Я — буханка"; }
             else if (Has(text, "меси|мять|массаж")) { r.Action = "knead"; r.Say = "Мну-мну-мну"; }

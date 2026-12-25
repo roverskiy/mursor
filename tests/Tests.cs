@@ -131,7 +131,7 @@ namespace Kotik
             // Клубок: отскакивает, докатывается и останавливается, кот его гоняет
             Cat bc = New(12); bc.Energy = 1; WorldState bw = World(Win(1, 900, 600, 1300, 800)); Until(bc, bw, 3, () => bc.Grounded);
             int jumps = 0; bc.Ball = new Ball { X = 700, Y = 300, VX = 200, Bounced = v2 => jumps++ }; bc.Ball.Held = false;
-            Check(Until(bc, bw, 12, () => bc.Ball.Resting && !bc.Ball.Moving || bc.Goal == Goal.Ball) && jumps > 1, "клубок отскакивает: " + jumps);
+            Check(Until(bc, bw, 12, () => jumps > 1 && (bc.Ball.Resting && !bc.Ball.Moving || bc.Goal == Goal.Ball)), "клубок отскакивает: " + jumps);
             bc.Ball.X = 1000; bc.Ball.Y = 500; bc.Ball.VX = 0; bc.Ball.Resting = false; Until(bc, bw, 0.02, () => false); bc.Fetch(bw);
             double was2 = bc.Ball.X; int hitsSeen = 0; double pv = 0; bool lost = false, up2 = false;
             for (int i = 0; i < 60 * 40; i++) { bc.Tick(1 / 60.0, bw); if (Math.Abs(bc.Ball.VX) > Math.Abs(pv) + 100) hitsSeen++; pv = bc.Ball.VX; up2 |= bc.Ground == (IntPtr)1 && bc.Grounded; if (double.IsNaN(bc.Ball.X + bc.Ball.Y) || bc.Ball.X < 0 || bc.Ball.X > 1536 || bc.Ball.Y > 830) lost = true; }
@@ -293,19 +293,21 @@ namespace Kotik
             Check(!draft.SameLook(real) && real.Skin == 0, "выбор в настройках не трогает кота, пока не нажато «Применить»");
             real.TakeLook(draft); Check(draft.SameLook(real) && real.Skin == 3 && real.Zoom == 1.4 && real.Hunger != 0.9, "«Применить» переносит выбор, но не сытость");
             var talk = new Mind(new Memory()); var pet = new Cat(5);
+            Check(talk.Quick("поймай хвост", pet).Action == "spin" && talk.Quick("поймай свой хвостик", pet).Action == "spin", "просьбу поймать хвост не путает с ловлей курсора");
             Check(talk.Quick("иди ко мне", pet).Action == "come" && talk.Quick("потанцуй", pet).Action == "dance", "простые команды выполняются сразу, без нейронки");
             Check(talk.Quick("почему кошки ловят мышей?", pet) == null && talk.Quick("расскажи мне про игрушки для маленьких котят", pet) == null && talk.Quick("мне грустно", pet) == null, "вопросы и рассказы достаются нейронке");
             Check(talk.Quick("тебя зовут Барсик", pet).Say.StartsWith("Барсик"), "кличка словами меняется и с нейронкой");
             Check(talk.LocalRequest("привет", pet).Contains("json_schema"), "запрос к своей нейронке собран");
-            int whirls = 0, quickBack = 0, strolls = 0; Cat idle = New(9); WorldState calmW = World(); int facing = 0; double since = 99; bool going = false;
+            Cat tailCat = New(12); WorldState tailW = World(); var boasts = new List<string>(); Until(tailCat, tailW, 3, () => tailCat.Grounded); tailCat.Command("sit", tailW); Until(tailCat, tailW, 25, () => false); tailCat.Say = n => boasts.Add(n); tailCat.Command("spin", tailW); bool early = false; Until(tailCat, tailW, Cat.TailTime + 0.5, () => { if (boasts.Contains("owntail") && tailCat.Act == Act.Spin && tailCat.ActT < Cat.TailCaught) early = true; return tailCat.Act != Act.Spin; }); Check(boasts.FindAll(n => n == "owntail").Count == 1 && !early, "поймал хвост и один раз похвастался");
+            int whirls = 0, quickBack = 0, strolls = 0; Cat idle = New(9); WorldState calmW = World(); int facing = 0; double since = 99; bool going = false, wasSpin = false;
             for (int tick = 0; tick < 30 * 3600 * 3; tick++)
             {
-                calmW.CursorStill = 60; idle.Tick(1 / 30.0, calmW); if (idle.Hunger > 0.5) idle.Hunger = 0.2; if (idle.Act == Act.Spin) whirls++;
+                calmW.CursorStill = 60; idle.Tick(1 / 30.0, calmW); if (idle.Hunger > 0.5) idle.Hunger = 0.2; if (idle.Act == Act.Spin && !wasSpin) whirls++; wasSpin = idle.Act == Act.Spin;
                 bool nowGo = idle.Act == Act.Walk && idle.Goal == Goal.Wander; since += 1 / 30.0;
                 if (nowGo && !going) { strolls++; if (since < 4 && idle.Face != facing) quickBack++; }
                 if (nowGo) { facing = idle.Face; since = 0; } going = nowGo;
             }
-            Check(whirls == 0, "сам по себе не крутится на месте"); idle.Command("spin", calmW); Check(idle.Act == Act.Spin, "по просьбе ловит свой хвост"); Check(strolls > 50 && quickBack * 10 < strolls, "после прогулки не разворачивается сразу обратно: " + quickBack + " из " + strolls);
+            Check(whirls >= 1 && whirls <= 6, "сам гоняется за хвостом изредка: " + whirls + " за три часа"); idle.Command("sit", calmW); idle.Command("spin", calmW); Check(idle.Act == Act.Spin, "по просьбе ловит свой хвост"); Check(strolls > 50 && quickBack * 10 < strolls, "после прогулки не разворачивается сразу обратно: " + quickBack + " из " + strolls);
             Check(Memory.Days(1) == "день" && Memory.Days(3) == "дня" && Memory.Days(5) == "дней" && Memory.Days(12) == "дней" && Memory.Days(21) == "день", "дни склоняются правильно");
             Console.WriteLine(bad == 0 ? "Всё в порядке" : "Ошибок: " + bad);
             return bad;

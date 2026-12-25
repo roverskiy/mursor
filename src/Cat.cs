@@ -206,6 +206,7 @@ namespace Kotik
         public double IconX { get { return iconX; } }
         /// <summary>Стукнул лапой по значку: где, в какую сторону, сильно ли.</summary>
         public Action<double, int, bool> Tapped = delegate { };
+        public const double TailCaught = 4.5, TailTime = 7.1; // ловля хвоста: заметил, погнался по кругу, поймал и покусывает
         const int Patience = 3; // с какого тычка в хвост подряд начинает шипеть
         int pokes; double pokeT; bool thrown = true;
         bool inCot, toCot, cotNap; double cotWait = 20, cotT, iconX, iconWait = 60, newsWait, faceWait; int rounds, need;
@@ -215,7 +216,7 @@ namespace Kotik
         public bool Napping { get { return Act == Act.Box && nap; } }
         /// <summary>Сердится, что тронули хвост; дрыгает лапами, когда чешут пузо. Секунды.</summary>
         public double Cross, Kick;
-        bool inBox, toBox, nap, dropped, gentle; double crateWait, mothWait, nextLen; Act? next;
+        bool inBox, toBox, nap, dropped, gentle; double crateWait, mothWait, spinWait = 600, nextLen; Act? next;
         /// <summary>Сколько ещё секунд кот напуган: окно исчезло из-под лап.</summary>
         public double Scare;
 
@@ -292,7 +293,7 @@ namespace Kotik
             Energy = Clamp(Energy + (asleep ? dt / 600 : -dt / (Act == Act.Run || Act == Act.Climb ? 1200 : 4500)), 0, 1);
             Fun = Clamp(Fun - dt / 1800, 0, 1);
             Love = Clamp(Love - dt / 7200, 0, 1);
-            lowWait -= dt; lowT -= dt; cotWait -= dt; cotT -= dt; iconWait -= dt; newsWait -= dt; pokeT -= dt; faceWait -= dt; clawWait -= dt; ballWait -= dt; crateWait -= dt; mothWait -= dt; Cross -= dt; Kick -= dt; Scare -= dt; begWait -= dt; sayWait -= dt; playWait -= dt;
+            lowWait -= dt; lowT -= dt; cotWait -= dt; cotT -= dt; iconWait -= dt; newsWait -= dt; pokeT -= dt; faceWait -= dt; clawWait -= dt; ballWait -= dt; crateWait -= dt; mothWait -= dt; spinWait -= dt; Cross -= dt; Kick -= dt; Scare -= dt; begWait -= dt; sayWait -= dt; playWait -= dt;
             stroke = Math.Max(0, stroke - 60 * dt); purrT -= dt;
         }
 
@@ -359,7 +360,7 @@ namespace Kotik
                 case "cot": Stop(); if (!ToCot(w, false)) Set(Act.Look, 2); break;
                 case "icon": Stop(); if (!StartIcon(w)) Set(Act.Look, 2); break;
                 case "eat": Stop(); if (Bowl != null) StartFood(); else Set(Act.Beg, 5); break;
-                case "jump": Stop(); if (!GoOther(w)) Hop(X + Face * 40, Here(w), 110); break;
+                case "jump": Stop(); if (!GoOther(w)) { Set(Act.Crouch, 0.42); hopSoon = true; } break;
                 case "walk": Stop(); GoWander(w); break;
                 case "sit": Stop(); Set(Act.Sit, 25); break;
                 case "groom": Stop(); Set(Act.Groom, Wash * 2); break;
@@ -384,12 +385,13 @@ namespace Kotik
                 case "roll": Set(Act.Roll, R(4, 8)); break;
                 case "knead": Set(Act.Knead, R(5, 10)); break;
                 case "itch": Set(Act.Itch, R(1.8, 3)); break;
-                case "spin": Set(Act.Spin, 2.4); Fun = Clamp(Fun + 0.15, 0, 1); break;
+                case "spin": spinWait = R(1800, 4000); Set(Act.Spin, TailTime); Fun = Clamp(Fun + 0.15, 0, 1); break;
                 case "dance": Set(Act.Dance, R(6, 12)); Fun = Clamp(Fun + 0.1, 0, 1); break;
             }
         }
 
-        void Stop() { Goal = Goal.None; pounce = false; pounces = 0; }
+        bool hopSoon; // присел, сейчас подпрыгнет
+        void Stop() { hopSoon = false; Goal = Goal.None; pounce = false; pounces = 0; }
         void Leave() { hasGround = below = inCot = toCot = false; }
 
         // ---------- Шаг времени ----------
@@ -1232,6 +1234,7 @@ namespace Kotik
                 case Act.Pet:
                 case Act.Beg:
                     if (w.Typing) { StartType(); return; }
+                    if (Act == Act.Spin && ActT > TailCaught + 0.2) Chat("owntail", 20);
                     break;
                 case Act.Watch:
                     if (w.Typing) { StartType(); return; }
@@ -1250,6 +1253,7 @@ namespace Kotik
                     break;
             }
             if (ActT < ActLen) return;
+            if (hopSoon) { hopSoon = false; if (Act == Act.Crouch) { Hop(Clamp(X + Face * 40, g.L + Edge, g.R - Edge), g, 110); return; } }
             if (Act == Act.Hiss) { Offended(w, g); return; }
             if (Bowl != null) { StartFood(); return; }
             if (Act == Act.Yawn && sleepy) { sleepy = false; Set(Act.Sleep, 1e9); return; }
@@ -1268,7 +1272,7 @@ namespace Kotik
             {
                 var may = new List<string> { "loaf", "loaf", "yawn", "itch", "roll", "knead", "groom" };
                 if (!g.Floor) { may.Add("hang"); may.Add("hang"); may.Add("hang"); }
-                // Ловить хвост сам не затевает: со стороны это выглядело так, будто он сломался. Только по просьбе
+                if (spinWait < 0 && Fun > 0.3) { may.Add("spin"); may.Add("spin"); } // за хвостом гоняется изредка: раз в полчаса или реже
                 if (w.Music) { may.Add("dance"); may.Add("dance"); may.Add("dance"); }
                 may.RemoveAll(delegate(string t) { return t == lastTrick; });
                 lastTrick = may[rnd.Next(may.Count)];
@@ -1277,15 +1281,15 @@ namespace Kotik
             }
             bool night = w.Hour >= 23 || w.Hour < 7;
             bool active = w.CursorStill < 5;
-            string pick = "sit"; double top = 0.35 * R(0.4, 1.4);
+            string pick = "sit"; double top = 0.42 * R(0.4, 1.4);
             Action<string, double> want = delegate(string name, double score)
             {
                 score *= R(0.4, 1.4);
                 if (score > top) { top = score; pick = name; }
             };
             want("sleep", Math.Pow(1 - Energy, 2) * 2.2 + (night ? 0.25 : 0.03) + (w.Away > 300 ? 0.4 : 0)); // хозяина нет — самое время вздремнуть
-            want("walk", 0.4);
-            want("other", 0.55 * (0.4 + Energy));
+            want("walk", 0.36);
+            want("other", 0.46 * (0.4 + Energy));
             want("groom", 0.25);
             if (clawWait < 0) want("scratch", 0.45);
             want("look", 0.25);
@@ -1311,12 +1315,12 @@ namespace Kotik
                 case "other": if (!GoOther(w)) GoWander(w); break;
                 case "groom": Set(Act.Groom, Wash * rnd.Next(2, 5)); break;
                 case "scratch": GoClaws(w, g); break;
-                case "look": Set(Act.Look, R(2, 5)); break;
+                case "look": Set(Act.Look, R(4, 9)); break;
                 case "play": GoPlay(w); break;
                 case "ball": StartBall(w); break;
                 case "beg": GoOwner(w); break;
                 case "owner": GoOwner(w); if (Fun < 0.25) Chat("bored", 400); break;
-                default: Set(Act.Sit, R(3, 10)); break;
+                default: Set(Act.Sit, R(8, 20)); break;
             }
         }
 

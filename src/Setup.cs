@@ -13,7 +13,7 @@ namespace Kotik
     /// <summary>Установка и удаление. Установщик — это сама программа под именем «Mursor-Setup.exe». Права администратора не нужны.</summary>
     static class Setup
     {
-        public const string Title = "Мурсор", Short = "Mursor", Version = "1.0";
+        public const string Title = "Мурсор", Short = "Mursor", Version = "1.1";
         const string Gone = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Mursor";
         public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         static string Me { get { return Assembly.GetExecutingAssembly().Location; } }
