@@ -17,7 +17,7 @@ namespace Kotik
         public HeadItem(Image face, string title, double[] bars, double scale)
         {
             Face = face; Title = title; Bars = bars; Scale = scale; AutoSize = false; Size = new Size((int)(262 * scale), (int)(92 * scale));
-            Text = "Настройки: " + title; ToolTipText = "Открыть настройки"; // для чтения с экрана
+            Text = Lang.F("Настройки: {0}", title); ToolTipText = Lang.T("Открыть настройки"); // для чтения с экрана
         }
 
         public void Draw(Graphics g, int width)
@@ -31,7 +31,7 @@ namespace Kotik
             using (var f = new Font("Segoe UI", 8f)) using (var ink = new SolidBrush(MenuPaint.Faint))
                 for (int i = 0; i < 3; i++)
                 {
-                    float t = y + 26 * k + i * 16 * k, left = x + 56 * k, full = w - 56 * k; g.DrawString(names[i], f, ink, x - 2 * k, t);
+                    float t = y + 26 * k + i * 16 * k, left = x + 56 * k, full = w - 56 * k; g.DrawString(Lang.T(names[i]), f, ink, x - 2 * k, t);
                     using (GraphicsPath p = MenuPaint.Round(new RectangleF(left, t + 5 * k, full, 7 * k), 3.5f * k)) g.FillPath(Brushes.White, p);
                     using (GraphicsPath p = MenuPaint.Round(new RectangleF(left, t + 5 * k, Math.Max(7 * k, full * (float)Math.Max(0, Math.Min(1, Bars[i]))), 7 * k), 3.5f * k)) using (var b = new SolidBrush(tints[i])) g.FillPath(b, p);
                 }

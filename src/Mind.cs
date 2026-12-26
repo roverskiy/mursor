@@ -15,8 +15,8 @@ namespace Kotik
     {
         public Memory Copy() { return (Memory)MemberwiseClone(); }
         /// <summary>То, что выбирают в окне настроек (кроме клички).</summary>
-        public void TakeLook(Memory m) { Skin = m.Skin; Collar = m.Collar; Hat = m.Hat; Zoom = m.Zoom; Volume = m.Volume; Taps = m.Taps; Cot = m.Cot; Watch = m.Watch; Nudge = m.Nudge; Moths = m.Moths; }
-        public bool SameLook(Memory m) { return Skin == m.Skin && Collar == m.Collar && Hat == m.Hat && Zoom == m.Zoom && Volume == m.Volume && Taps == m.Taps && Cot == m.Cot && Watch == m.Watch && Nudge == m.Nudge && Moths == m.Moths; }
+        public void TakeLook(Memory m) { Skin = m.Skin; Collar = m.Collar; Hat = m.Hat; Zoom = m.Zoom; Volume = m.Volume; Taps = m.Taps; Cot = m.Cot; Watch = m.Watch; Nudge = m.Nudge; Moths = m.Moths; Lang = m.Lang; }
+        public bool SameLook(Memory m) { return Skin == m.Skin && Collar == m.Collar && Hat == m.Hat && Zoom == m.Zoom && Volume == m.Volume && Taps == m.Taps && Cot == m.Cot && Watch == m.Watch && Nudge == m.Nudge && Moths == m.Moths && Lang == m.Lang; }
 
         /// <summary>Кличка без лишних пробелов и не длиннее 24 знаков.</summary>
         public static string Clean(string s)
@@ -26,7 +26,7 @@ namespace Kotik
         }
         public static string Days(int n) { int a = n % 100, b = n % 10; return a > 10 && a < 20 || b == 0 || b > 4 ? "дней" : b == 1 ? "день" : "дня"; }
 
-        public string Name = "Мурзик", Owner = "", Model = "claude-opus-5-6", Key = "";
+        public string Name = "Мурзик", Owner = "", Model = "claude-opus-5-6", Key = "", Lang = ""; // Lang: ru, uk, пусто — как в Windows
         public int Skin = 0, Meals = 0, Collar = 0;
         public double Volume = 0.5, Zoom = 1, Hunger = 0.35, Energy = 0.8, Fun = 0.5, Love = 0.5;
         public bool Moths = true, Hat = true, Watch = true, Taps = true, Nudge = true, Cot = true, Hidden = false;
@@ -120,25 +120,28 @@ namespace Kotik
 
         public Mind(Memory m) { mem = m; }
 
-        string Any(params string[] s) { return s[rnd.Next(s.Length)]; }
+        string Any(params string[] s) { return Lang.T(s[rnd.Next(s.Length)]); }
 
         /// <summary>Реплики по поводу. Пустая строка — промолчать.</summary>
         public string Remark(string why)
         {
-            string who = mem.Owner == "" ? "" : ", " + mem.Owner;
+            return string.Format(Pick(why), mem.Owner == "" ? "" : ", " + mem.Owner);
+        }
+        string Pick(string why)
+        {
             switch (why)
             {
-                case "hungry": return Any("Мяу! Покорми меня" + who + "!", "Миска пустая. Я проверял. Дважды.", "Кушать хочу… мяу?", "Я сейчас упаду от голода. Вот прямо тут.");
-                case "thanks": return Any("Мур! Вкусно было.", "Спасибо" + who + "! Мррр.", "А добавка будет?");
+                case "hungry": return Any("Мяу! Покорми меня{0}!", "Миска пустая. Я проверял. Дважды.", "Кушать хочу… мяу?", "Я сейчас упаду от голода. Вот прямо тут.");
+                case "thanks": return Any("Мур! Вкусно было.", "Спасибо{0}! Мррр.", "А добавка будет?");
                 case "caught": return Any("Поймал!", "Ага! Попалась, стрелка!", "Моё!");
                 case "owntail": return Any("Поймал!", "Ага, попался, хвостик!", "Мой хвост. Никому не отдам.");
                 case "purr": return Any("Мррр…", "Мур-мур", "Ещё вот тут, за ушком", "Мрррр ♥");
                 case "wake": return Any("Мяу… Доброе утро", "Выспался!", "Мне снилась рыба");
-                case "bored": return Any("Скучно! Поиграй со мной" + who, "Пошевели стрелкой, а?", "Мяу! Обрати внимание на кота");
-                case "typing": return Any("Тук-тук-тук", "Помогаю печатать!", "Работаем" + who);
+                case "bored": return Any("Скучно! Поиграй со мной{0}", "Пошевели стрелкой, а?", "Мяу! Обрати внимание на кота");
+                case "typing": return Any("Тук-тук-тук", "Помогаю печатать!", "Работаем{0}");
                 case "watch": return Any("О, кино! Подвинься", "Что смотрим?", "Я тоже хочу посмотреть", "Мур. Только не переключай");
-                case "hello": return Any("Мяу! Я тут", "Привет" + who + "!", "О, ты снова тут!");
-                case "back": return DateTime.Now.Hour < 5 || DateTime.Now.Hour > 11 ? Any("Мяу! Где ты пропадаешь" + who + "?", "Наконец-то! Я скучал", "О, хозяйские руки вернулись!", "Мяу! А я тут всё охранял") : Any("Доброе утро" + who + "!", "Мяу! Утро. Завтрак?", "Наконец-то! Я скучал");
+                case "hello": return Any("Мяу! Я тут", "Привет{0}!", "О, ты снова тут!");
+                case "back": return DateTime.Now.Hour < 5 || DateTime.Now.Hour > 11 ? Any("Мяу! Где ты пропадаешь{0}?", "Наконец-то! Я скучал", "О, хозяйские руки вернулись!", "Мяу! А я тут всё охранял") : Any("Доброе утро{0}!", "Мяу! Утро. Завтрак?", "Наконец-то! Я скучал");
                 case "dinner": return Any("Я время знаю: пора кушать!", "В этот час меня обычно кормят. Намекаю", "Мяу! Обед по расписанию");
                 case "box": return Any("Моя коробка!", "Влез — значит, моё", "Меня тут нет");
                 case "cot": return Any("Моя лежаночка ♥", "Мягко… мррр", "Чур, это моё место");
@@ -154,57 +157,59 @@ namespace Kotik
 
         static bool Has(string s, string pattern) { return Regex.IsMatch(s, pattern, RegexOptions.IgnoreCase); }
 
-        public Reply Simple(string text, Cat cat)
+        /// <summary>Понимает и по-русски, и по-украински, а отвечает на языке из настроек.</summary>
+        public Reply Simple(string text, Cat cat) { Reply r = Plain(text, cat); r.Say = Lang.T(r.Say); return r; }
+        Reply Plain(string text, Cat cat)
         {
             var r = new Reply();
-            Match m = Regex.Match(text, @"меня зовут\s+([\p{L}\-]+)", RegexOptions.IgnoreCase);
-            if (m.Success) { mem.Owner = m.Groups[1].Value; r.Say = "Мяу, " + mem.Owner + "! Запомнил."; return r; }
-            m = Regex.Match(text, @"(?:тебя зовут|тво[её] имя)\s+([\p{L}\-]+)", RegexOptions.IgnoreCase);
-            if (m.Success) { mem.Name = m.Groups[1].Value; r.Say = mem.Name + "? Мне нравится!"; return r; }
-            m = Regex.Match(text, @"^\s*запомни[,:]?\s+(?:что\s+)?(.+)$", RegexOptions.IgnoreCase);
+            Match m = Regex.Match(text, @"(?:меня зовут|мене (?:звати|звуть))\s+([\p{L}\-'’]+)", RegexOptions.IgnoreCase);
+            if (m.Success) { mem.Owner = m.Groups[1].Value; r.Say = Lang.F("Мяу, {0}! Запомнил.", mem.Owner); return r; }
+            m = Regex.Match(text, @"(?:тебя зовут|тво[её] имя|тебе (?:звати|звуть)|твоє ім.?я)\s+([\p{L}\-'’]+)", RegexOptions.IgnoreCase);
+            if (m.Success) { mem.Name = m.Groups[1].Value; r.Say = Lang.F("{0}? Мне нравится!", mem.Name); return r; }
+            m = Regex.Match(text, @"^\s*(?:запомни|запам.?ятай)[,:]?\s+(?:что\s+|що\s+)?(.+)$", RegexOptions.IgnoreCase);
             if (m.Success) { r.Remember = m.Groups[1].Value; r.Say = "Мур. Запомнил!"; return r; }
 
-            if (Has(text, "помнишь|что ты знаешь")) r.Say = mem.Facts.Count == 0 ? "Пока ничего. Скажи «запомни…»" : "Помню: " + string.Join("; ", mem.Facts.GetRange(Math.Max(0, mem.Facts.Count - 3), Math.Min(3, mem.Facts.Count)).ToArray());
-            else if (Has(text, "как тебя зовут|кто ты")) r.Say = "Я " + mem.Name + ". Я тут живу.";
-            else if (Has(text, "как (ты|дела)|настроени|голод")) r.Say = Mood(cat);
-            else if (Has(text, "хвост|покрути|кружи")) { r.Action = "spin"; r.Say = "Сейчас я его поймаю!"; }
-            else if (Has(text, "сюда|ко мне|иди к|кис")) { r.Say = Any("Бегу!", "Мяу? Иду"); r.Action = "come"; }
-            else if (Has(text, "лежанк|полежи|отдохни|приляг")) { r.Say = Any("Моя лежаночка!", "Мур. Пойду прилягу"); r.Action = "cot"; }
-            else if (Has(text, "значк|значок|иконк")) { r.Say = Any("Сейчас потрогаю лапкой!", "Они сами качаются. Честно"); r.Action = "icon"; }
+            if (Has(text, "помнишь|что ты знаешь|пам.?ятаєш|що ти знаєш")) r.Say = mem.Facts.Count == 0 ? "Пока ничего. Скажи «запомни…»" : Lang.F("Помню: {0}", string.Join("; ", mem.Facts.GetRange(Math.Max(0, mem.Facts.Count - 3), Math.Min(3, mem.Facts.Count)).ToArray()));
+            else if (Has(text, "как тебя зовут|кто ты|як тебе (звати|звуть)|хто ти")) r.Say = Lang.F("Я {0}. Я тут живу.", mem.Name);
+            else if (Has(text, "как (ты|дела)|настроени|голод|як (ти|справи)|настрі")) r.Say = Mood(cat);
+            else if (Has(text, "хвост|покрути|кружи|хвіст|хвост|кружля")) { r.Action = "spin"; r.Say = "Сейчас я его поймаю!"; }
+            else if (Has(text, "сюда|ко мне|иди к|кис|сюди|до мене|киць|киц[яю]")) { r.Say = Any("Бегу!", "Мяу? Иду"); r.Action = "come"; }
+            else if (Has(text, @"лежанк|полежи|отдохни|приляг|приляж|\bляж|відпочин")) { r.Say = Any("Моя лежаночка!", "Мур. Пойду прилягу"); r.Action = "cot"; }
+            else if (Has(text, "значк|значок|иконк|іконк")) { r.Say = Any("Сейчас потрогаю лапкой!", "Они сами качаются. Честно"); r.Action = "icon"; }
             else if (Has(text, "короб")) { r.Say = Any("Коробка? Где?!", "Уже лезу!"); r.Action = "box"; }
-            else if (Has(text, "бабоч")) { r.Say = Any("Где бабочка?", "Ловлю!"); r.Action = "moth"; }
-            else if (Has(text, "мяч|клуб(ок|к)|апорт")) { r.Say = Any("Клубок! Где клубок?", "Бросай!"); r.Action = "ball"; }
-            else if (Has(text, "игра|лови|поймай|мыш")) { r.Say = Any("Сейчас поймаю!", "Стрелка, берегись!"); r.Action = "play"; }
-            else if (Has(text, @"\bсп(и|ите|ать)\b|спокойной|баю")) { r.Say = Any("Хррр…", "Разбуди к ужину"); r.Action = "sleep"; }
-            else if (Has(text, "ку(ш|с)а|есть хо|корм|рыб|молок|вкусн")) { r.Say = cat.Hunger > 0.4 ? "Да! Да! Насыпь в миску!" : "Я сыт, но от вкусного не откажусь"; r.Action = "eat"; }
-            else if (Has(text, "прыг")) { r.Say = "Хоп!"; r.Action = "jump"; }
-            else if (Has(text, "гуля|походи|побегай")) { r.Say = "Пойду осмотрюсь"; r.Action = "walk"; }
-            else if (Has(text, "сиди|сидеть|стой|подожди")) { r.Say = "Сижу."; r.Action = "sit"; }
-            else if (Has(text, "умой|помой")) { r.Action = "groom"; r.Say = "И так красивый"; }
-            else if (Has(text, "ког(т|от)|точи|цап")) { r.Action = "scratch"; r.Say = Any("Коготки должны быть острыми", "Шкряб-шкряб!"); }
+            else if (Has(text, "бабоч|метелик")) { r.Say = Any("Где бабочка?", "Ловлю!"); r.Action = "moth"; }
+            else if (Has(text, "мяч|клуб(ок|к)|апорт|м.яч")) { r.Say = Any("Клубок! Где клубок?", "Бросай!"); r.Action = "ball"; }
+            else if (Has(text, @"игра|лови|поймай|мыш|\bгра(й|ти|ємо)|погра(й|ти|ємо)|спіймай|впіймай|миш")) { r.Say = Any("Сейчас поймаю!", "Стрелка, берегись!"); r.Action = "play"; }
+            else if (Has(text, @"\bсп(и|ите|ать|ати|іть)\b|спокойной|баю|добраніч|засинай")) { r.Say = Any("Хррр…", "Разбуди к ужину"); r.Action = "sleep"; }
+            else if (Has(text, @"ку(ш|с)а|есть хо|корм|рыб|молок|вкусн|їсти|\bїж|годуй|рибк|смачн")) { r.Say = cat.Hunger > 0.4 ? "Да! Да! Насыпь в миску!" : "Я сыт, но от вкусного не откажусь"; r.Action = "eat"; }
+            else if (Has(text, "прыг|стриб")) { r.Say = "Хоп!"; r.Action = "jump"; }
+            else if (Has(text, "гуля|походи|побегай|побігай|пройдис")) { r.Say = "Пойду осмотрюсь"; r.Action = "walk"; }
+            else if (Has(text, "сиди|сидеть|стой|подожди|сидіти|сядь|сідай|стій|зачекай|почекай")) { r.Say = "Сижу."; r.Action = "sit"; }
+            else if (Has(text, "умой|помой|вмий|умий|помий|вмива")) { r.Action = "groom"; r.Say = "И так красивый"; }
+            else if (Has(text, "ког(т|от)|точи|цап|кігт|кіготь|дряпа")) { r.Action = "scratch"; r.Say = Any("Коготки должны быть острыми", "Шкряб-шкряб!"); }
             else if (Has(text, "танц|пляш")) { r.Action = "dance"; r.Say = Any("Музыку погромче!", "Оп-оп!"); }
-            else if (Has(text, "пуз|живот|валя|перевер")) { r.Action = "roll"; r.Say = Any("Только чур не щекотать", "Мррр, чеши"); }
-            else if (Has(text, "буханк|булк|хлеб")) { r.Action = "loaf"; r.Say = "Я — буханка"; }
-            else if (Has(text, "меси|мять|массаж")) { r.Action = "knead"; r.Say = "Мну-мну-мну"; }
-            else if (Has(text, "зевн")) { r.Action = "yawn"; r.Say = "Уааа…"; }
-            else if (Has(text, "почеши")) { r.Action = "itch"; r.Say = "Чух-чух-чух"; }
-            else if (Has(text, "свес|повиси")) { r.Action = "hang"; r.Say = "Лапки вниз"; }
-            else if (Has(text, "потян")) { r.Action = "stretch"; r.Say = "Ммм-яу"; }
-            else if (Has(text, "привет|здравст|здоров|доброе|хай")) r.Say = Remark("hello");
-            else if (Has(text, "хорош|молод|умн|красав|люблю|милый")) { r.Say = Any("Мррр ♥", "Я знаю. Но говори ещё"); cat.Love = Math.Min(1, cat.Love + 0.08); }
-            else if (Has(text, "плох|дурак|уйди|брысь")) { r.Say = "Фыр. Обиделся."; r.Action = "walk"; cat.Love = Math.Max(0, cat.Love - 0.08); }
-            else if (Has(text, "спасибо")) r.Say = "Мур, обращайся";
+            else if (Has(text, "пуз|живот|валя|перевер|живіт|перекот")) { r.Action = "roll"; r.Say = Any("Только чур не щекотать", "Мррр, чеши"); }
+            else if (Has(text, "буханк|булк|хлеб|хліб")) { r.Action = "loaf"; r.Say = "Я — буханка"; }
+            else if (Has(text, "меси|мять|массаж|міси|масаж")) { r.Action = "knead"; r.Say = "Мну-мну-мну"; }
+            else if (Has(text, "зевн|позіх")) { r.Action = "yawn"; r.Say = "Уааа…"; }
+            else if (Has(text, "почеши|чухай")) { r.Action = "itch"; r.Say = "Чух-чух-чух"; }
+            else if (Has(text, "свес|повиси|звіс")) { r.Action = "hang"; r.Say = "Лапки вниз"; }
+            else if (Has(text, "потян|потягн")) { r.Action = "stretch"; r.Say = "Ммм-яу"; }
+            else if (Has(text, "привет|здравст|здоров|доброе|хай|привіт|вітаю|добрий|доброго")) r.Say = Remark("hello");
+            else if (Has(text, "хорош|молод|умн|красав|люблю|милый|милий|гарн(ий|еньк)|красун|чудовий")) { r.Say = Any("Мррр ♥", "Я знаю. Но говори ещё"); cat.Love = Math.Min(1, cat.Love + 0.08); }
+            else if (Has(text, @"плох|дурак|уйди|брысь|поган|дурень|\bгеть\b|\bкиш\b")) { r.Say = "Фыр. Обиделся."; r.Action = "walk"; cat.Love = Math.Max(0, cat.Love - 0.08); }
+            else if (Has(text, "спасибо|дяку|спасибі")) r.Say = "Мур, обращайся";
             else r.Say = Any("Мяу?", "*наклоняет голову*", "Мррр. Не понял, но звучит вкусно", "Мяу-мяу. Попробуй: «иди сюда», «играть», «спать»");
             return r;
         }
 
         public string Mood(Cat c)
         {
-            if (c.Hunger > 0.65) return "Голодный я! Покорми.";
-            if (c.Energy < 0.3) return "Сонный. Мяу-у-у…";
-            if (c.Fun < 0.3) return "Скучновато. Поиграем?";
-            if (c.Love < 0.3) return "Погладь меня, а?";
-            return "Мур! Сытый, бодрый, красивый.";
+            if (c.Hunger > 0.65) return Lang.T("Голодный я! Покорми.");
+            if (c.Energy < 0.3) return Lang.T("Сонный. Мяу-у-у…");
+            if (c.Fun < 0.3) return Lang.T("Скучновато. Поиграем?");
+            if (c.Love < 0.3) return Lang.T("Погладь меня, а?");
+            return Lang.T("Мур! Сытый, бодрый, красивый.");
         }
 
         // ---------- Claude ----------
@@ -213,7 +218,7 @@ namespace Kotik
         {
             var s = new StringBuilder();
             s.Append("Ты — " + mem.Name + ", домашний кот, который живёт на рабочем столе компьютера: ходит по верхним краям окон, ловит курсор, спит и ест из миски. ");
-            s.Append("Ты настоящий кот с характером: ласковый, любопытный, немного нахальный. Отвечай по-русски от лица кота, одной-двумя короткими фразами до 160 знаков, потому что они появляются в облачке над головой. ");
+            s.Append("Ты настоящий кот с характером: ласковый, любопытный, немного нахальный. " + (Lang.Uk ? "Отвечай только на литературном украинском языке, без русских слов, от лица кота" : "Отвечай по-русски от лица кота") + ", одной-двумя короткими фразами до 160 знаков, потому что они появляются в облачке над головой. ");
             s.Append("На настоящие вопросы отвечай правильно и по делу, но по-кошачьи. Содержимого экрана, окон и файлов ты не видишь; если спросят о них, честно скажи. ");
             s.Append("В поле action выбери действие, если оно подходит к разговору, иначе none: come — подойти, play — ловить курсор, sleep — спать, eat — идти к миске или просить еду, jump — прыгнуть, walk — гулять, sit — сидеть, groom — умываться, stretch — потянуться, scratch — поточить когти, yawn — зевнуть, loaf — лечь буханкой, hang — свесить лапы с окна, roll — валяться пузом вверх, knead — месить лапками, itch — почесать ухо, spin — ловить свой хвост, dance — танцевать, ball — гонять клубок, box — залезть в коробку, moth — ловить бабочку, cot — полежать в своей лежанке, icon — потрогать лапой значки на панели задач. ");
             s.Append("В remember запиши короткий факт о хозяине, если узнал что-то, что стоит помнить долго, иначе пустую строку.");
@@ -249,18 +254,17 @@ namespace Kotik
         }
 
         /// <summary>Простые слова поняты без нейронки.</summary>
-        public static bool Personal(string text) { return Has(text, @"меня зовут\s|тебя зовут\s+\p{L}|тво[её] имя\s+\p{L}|^\s*запомни|что ты (обо мне )?(помнишь|знаешь)"); }
+        public static bool Personal(string text) { return Has(text, @"меня зовут\s|мене (звати|звуть)\s|(тебя зовут|тебе (звати|звуть))\s+\p{L}|(тво[её] имя|твоє ім.?я)\s+\p{L}|^\s*(запомни|запам.?ятай)|что ты (обо мне )?(помнишь|знаешь)|що ти (про мене )?(пам.?ятаєш|знаєш)"); }
 
         /// <summary>Короткая понятная команда выполняется сразу, без нейронки.</summary>
         public Reply Quick(string text, Cat c)
         {
             if (Personal(text)) return Simple(text, c);
-            if (text.Contains("?") || text.Trim().Split(' ').Length > 4 || Has(text, "^\\s*(не|как|что|кто|где|почему|зачем|когда)\\b")) return null;
+            if (text.Contains("?") || text.Trim().Split(' ').Length > 4 || Has(text, "^\\s*(не|как|что|кто|где|почему|зачем|когда|як|що|хто|де|чому|навіщо|коли)\\b")) return null;
             double love = c.Love; Reply r = Simple(text, c); if (r.Action != "none") return r; c.Love = love; return null;
         }
 
-        /// <summary>Запрос к своей нейронке: он короче, потому что она маленькая.</summary>
-        public string LocalRequest(string text, Cat c)
+        StringBuilder Russian(Cat c)
         {
             var s = new StringBuilder("Ты — " + mem.Name + ", домашний кот. Ты живёшь на экране компьютера: ходишь по окнам, ловишь курсор, спишь в лежанке, ешь из миски. Характер ласковый, любопытный, немного нахальный. ");
             s.Append("Говори по-русски, о себе в мужском роде, к хозяину на «ты». Отвечай прямо на слова хозяина одной или двумя короткими простыми фразами. Если спросили о чём-то из жизни или школы, первая фраза — точный правильный ответ без шуток. На «почему» коротко объясни причину. Просят совет — предложи что-нибудь определённое. О хозяине не выдумывай. Хозяин — человек, корма для кошек ему не предлагай. Экран, окна и файлы ты не видишь. ");
@@ -268,9 +272,27 @@ namespace Kotik
             if (mem.Owner != "") s.Append("\nХозяина зовут " + mem.Owner + ".");
             if (mem.Facts.Count > 0) s.Append("\nТы помнишь о хозяине: " + string.Join("; ", mem.Facts.GetRange(Math.Max(0, mem.Facts.Count - 12), Math.Min(12, mem.Facts.Count)).ToArray()) + ".");
             s.Append("\nСейчас " + DateTime.Now.ToString("HH:mm") + ". " + (c.Hunger > 0.65 ? "Ты голодный. " : "Ты сыт. ") + (c.Energy < 0.3 ? "Ты сонный. " : "") + (c.Fun < 0.3 ? "Тебе скучно. " : "") + (c.Act == Act.Watch ? "Ты смотришь видео вместе с хозяином." : ""));
+            return s;
+        }
+
+        StringBuilder Ukrainian(Cat c)
+        {
+            var s = new StringBuilder("Ти — " + mem.Name + ", домашній кіт. Ти живеш на екрані комп’ютера: ходиш по вікнах, ловиш курсор, спиш у лежанці, їси з миски. Характер лагідний, цікавий, трохи нахабний. ");
+            s.Append("Говори лише українською, літературною мовою, без російських слів. Про себе кажи в чоловічому роді, до господаря звертайся на «ти». Відповідай прямо на слова господаря одним або двома короткими простими реченнями. Якщо запитали про щось із життя чи школи, перше речення — точна правильна відповідь без жартів. На «чому» коротко поясни причину. Просять поради — запропонуй щось певне. Про господаря не вигадуй. Господар — людина, котячого корму йому не пропонуй. Екран, вікна й файли ти не бачиш. ");
+            s.Append("Відповідь — JSON. say — твої слова. action — дія, лише якщо господар про неї попросив або вона прямо підходить, інакше none: come підійти, play ловити курсор, sleep спати, eat їсти, jump стрибнути, walk гуляти, sit сидіти, groom вмиватися, stretch потягнутися, scratch точити кігті, yawn позіхнути, loaf лягти, roll валятися, knead місити лапками, itch чухатися, spin ловити хвіст, dance танцювати, ball гратися з клубком, box залізти в коробку, moth ловити метелика, cot лягти в лежанку, icon чіпати значки, hang звісити лапи.");
+            if (mem.Owner != "") s.Append("\nГосподаря звати " + mem.Owner + ".");
+            if (mem.Facts.Count > 0) s.Append("\nТи пам’ятаєш про господаря: " + string.Join("; ", mem.Facts.GetRange(Math.Max(0, mem.Facts.Count - 12), Math.Min(12, mem.Facts.Count)).ToArray()) + ".");
+            s.Append("\nЗараз " + DateTime.Now.ToString("HH:mm") + ". " + (c.Hunger > 0.65 ? "Ти голодний. " : "Ти ситий. ") + (c.Energy < 0.3 ? "Ти сонний. " : "") + (c.Fun < 0.3 ? "Тобі нудно. " : "") + (c.Act == Act.Watch ? "Ти дивишся відео разом із господарем." : ""));
+            return s;
+        }
+
+        /// <summary>Запрос к своей нейронке: он короче, потому что она маленькая.</summary>
+        public string LocalRequest(string text, Cat c)
+        {
+            StringBuilder s = Lang.Uk ? Ukrainian(c) : Russian(c);
             var msgs = new List<object> { new Dictionary<string, object> { { "role", "system" }, { "content", s.ToString() } } };
             // Несколько образцов: маленькая модель лучше понимает манеру на примерах
-            string[] show = { "сколько будет шесть плюс три?", "Девять. Я считал по рыбкам!", "none", "у меня плохое настроение", "Иди сюда, посижу рядом и помурчу. Что случилось?", "come", "какая самая большая планета?", "Юпитер. На нём поместилось бы очень много лежанок.", "none", "почему идёт дождь?", "Вода испаряется, собирается в тучи и капает вниз. Мокрые лапы — фу!", "none", "ты хороший", "Мур! Я знаю, но говори ещё.", "none" };
+            string[] show = Lang.Uk ? new[] { "скільки буде шість плюс три?", "Дев’ять. Я рахував на рибках!", "none", "у мене поганий настрій", "Іди сюди, посиджу поруч і помуркочу. Що сталося?", "come", "яка найбільша планета?", "Юпітер. На ньому помістилося б дуже багато лежанок.", "none", "чому йде дощ?", "Вода випаровується, збирається в хмари й крапає вниз. Мокрі лапи — фу!", "none", "ти хороший", "Мур! Я знаю, але кажи ще.", "none" } : new[] { "сколько будет шесть плюс три?", "Девять. Я считал по рыбкам!", "none", "у меня плохое настроение", "Иди сюда, посижу рядом и помурчу. Что случилось?", "come", "какая самая большая планета?", "Юпитер. На нём поместилось бы очень много лежанок.", "none", "почему идёт дождь?", "Вода испаряется, собирается в тучи и капает вниз. Мокрые лапы — фу!", "none", "ты хороший", "Мур! Я знаю, но говори ещё.", "none" };
             for (int i = 0; i < show.Length; i += 3) { msgs.Add(new Dictionary<string, object> { { "role", "user" }, { "content", show[i] } }); msgs.Add(new Dictionary<string, object> { { "role", "assistant" }, { "content", new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "say", show[i + 1] }, { "action", show[i + 2] } }) } }); }
             foreach (string[] h in history.GetRange(Math.Max(0, history.Count - 8), Math.Min(8, history.Count))) msgs.Add(new Dictionary<string, object> { { "role", h[0] }, { "content", h[0] == "user" ? h[1] : new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "say", h[1] }, { "action", "none" } }) } });
             msgs.Add(new Dictionary<string, object> { { "role", "user" }, { "content", text } });
@@ -307,14 +329,14 @@ namespace Kotik
             catch (WebException e)
             {
                 var h = e.Response as HttpWebResponse;
-                if (h == null) { error = "нет связи с Claude"; return null; }
+                if (h == null) { error = Lang.T("нет связи с Claude"); return null; }
                 int code = (int)h.StatusCode; string text = "";
                 try { using (var rd = new StreamReader(h.GetResponseStream(), Encoding.UTF8)) text = rd.ReadToEnd(); } catch (Exception) { }
-                error = code == 401 ? "ключ Claude не подошёл" : text.Contains("credit balance") ? "на счёте Claude API кончились деньги" :
-                    code == 429 ? "слишком много вопросов подряд" : code == 404 ? "такой модели нет" : code >= 500 ? "Claude сейчас перегружен" : "Claude ответил ошибкой " + code;
+                error = code == 401 ? Lang.T("ключ Claude не подошёл") : text.Contains("credit balance") ? Lang.T("на счёте Claude API кончились деньги") :
+                    code == 429 ? Lang.T("слишком много вопросов подряд") : code == 404 ? Lang.T("такой модели нет") : code >= 500 ? Lang.T("Claude сейчас перегружен") : Lang.F("Claude ответил ошибкой {0}", code);
                 return null;
             }
-            catch (Exception) { error = "не разобрал ответ Claude"; return null; }
+            catch (Exception) { error = Lang.T("не разобрал ответ Claude"); return null; }
         }
 
         public static Reply Parse(string json, out string error)
@@ -323,7 +345,7 @@ namespace Kotik
             var js = new JavaScriptSerializer();
             var o = (Dictionary<string, object>)js.DeserializeObject(json);
             object stop; o.TryGetValue("stop_reason", out stop);
-            if ((string)stop != "end_turn") { error = (string)stop == "refusal" ? "Claude не стал на это отвечать" : "Claude не договорил"; return null; }
+            if ((string)stop != "end_turn") { error = (string)stop == "refusal" ? Lang.T("Claude не стал на это отвечать") : Lang.T("Claude не договорил"); return null; }
             var text = new StringBuilder();
             foreach (object b in (IEnumerable)o["content"])
             {

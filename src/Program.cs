@@ -87,12 +87,11 @@ namespace Kotik
         readonly TextBox box = new TextBox { Width = 270, FontSize = 14, FontFamily = new FontFamily("Segoe UI"), BorderThickness = new Thickness(0), Background = Brushes.Transparent, MaxLength = 1000, VerticalAlignment = VerticalAlignment.Center };
         public event Action<string> Said;
         TextBlock hint; string hello;
-        public new void Name(string cat) { hello = "Скажи что-нибудь: " + cat + "…"; if (hint != null) hint.Text = hello; }
+        public new void Name(string cat) { hello = Lang.F("Скажи что-нибудь: {0}…", cat); if (hint != null) hint.Text = hello; Title = Lang.T("Мурсор — разговор"); System.Windows.Automation.AutomationProperties.SetName(box, Lang.T("Сказать коту")); }
         public ChatBox(string name)
         {
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; Topmost = true;
-            SizeToContent = SizeToContent.WidthAndHeight; Title = "Мурсор — разговор";
-            System.Windows.Automation.AutomationProperties.SetName(box, "Сказать коту");
+            SizeToContent = SizeToContent.WidthAndHeight;
             Name(name); hint = new TextBlock { Text = hello, Foreground = Brushes.Gray, FontSize = 14, FontFamily = box.FontFamily, IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             var grid = new Grid(); grid.Children.Add(hint); grid.Children.Add(box);
             Content = new Border { Background = Brushes.White, BorderBrush = new SolidColorBrush(Color.FromRgb(0x2B, 0x26, 0x30)), BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(14), Padding = new Thickness(10, 7, 10, 8), Child = grid };
@@ -144,7 +143,7 @@ namespace Kotik
 
         App(double scale, string first)
         {
-            todo = first;
+            todo = first; Lang.Use(mem.Lang);
             world = new WinWorld(scale);
             mind = new Mind(mem);
             chat = new ChatBox(mem.Name);
@@ -193,6 +192,7 @@ namespace Kotik
         Skin making; bool dressed; // какой окрас сейчас готовится
         void Apply()
         {
+            Lang.Use(mem.Lang);
             Skin coat = Coat;
             if (Art.Has(coat) || !dressed) { view.Skin = coat; dressed = true; }
             else if (making != coat)
@@ -542,7 +542,7 @@ namespace Kotik
         {
             mem.Remember(r.Remember);
             Do(r.Action);
-            sound.Play(r.Say.IndexOf("мяу", StringComparison.OrdinalIgnoreCase) >= 0 ? "meow" : "chirp", 0.6, 0.08);
+            sound.Play(r.Say.IndexOf("мяу", StringComparison.OrdinalIgnoreCase) >= 0 || r.Say.IndexOf("няв", StringComparison.OrdinalIgnoreCase) >= 0 ? "meow" : "chirp", 0.6, 0.08);
             bubble.Say(r.Say);
             Apply(); Save();
         }
@@ -554,7 +554,7 @@ namespace Kotik
         Forms.ToolStripMenuItem Item(string text, Action a) { return Item(text, a, false); }
         Forms.ToolStripMenuItem Item(string text, Action a, bool on)
         {
-            var i = new Forms.ToolStripMenuItem(text) { Checked = on };
+            var i = new Forms.ToolStripMenuItem(Lang.T(text)) { Checked = on };
             if (a != null) i.Click += delegate { a(); };
             return i;
         }
@@ -567,10 +567,10 @@ namespace Kotik
             brainError = null;
             brain.Fetch(delegate(string error)
             {
-                win.Dispatcher.BeginInvoke((Action)delegate { brainError = error; if (settings != null) settings.Refresh(); if (error == null && !hidden) bubble.Say("Я научился болтать! Спроси что-нибудь"); });
+                win.Dispatcher.BeginInvoke((Action)delegate { brainError = error; if (settings != null) settings.Refresh(); if (error == null && !hidden) bubble.Say(Lang.T("Я научился болтать! Спроси что-нибудь")); });
             });
         }
-        void Unteach() { try { brain.Erase(); brainError = null; } catch (Exception) { brainError = "не всё удалилось, попробуй ещё раз"; } }
+        void Unteach() { try { brain.Erase(); brainError = null; } catch (Exception) { brainError = Lang.T("не всё удалилось, попробуй ещё раз"); } }
 
         SettingsWindow settings; DispatcherTimer hush;
         SettingsLinks Links()
@@ -583,9 +583,11 @@ namespace Kotik
                 {
                     sound.Volume = v; sound.Play("meow", 0.7, 0.05); // послушать выбранную громкость, а потом вернуть настоящую
                     if (hush != null) hush.Stop(); hush = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) }; hush.Tick += delegate { hush.Stop(); sound.Volume = mem.Volume; }; hush.Start();
-                }, Renamed = delegate(string n) { if (!hidden) bubble.Say(n + "? Мне нравится!"); }
+                }, Renamed = delegate(string n) { if (!hidden) bubble.Say(Lang.F("{0}? Мне нравится!", n)); }, Reopen = Reopen
             };
         }
+        /// <summary>Сменили язык: окно настроек открывается заново на том же месте.</summary>
+        void Reopen() { if (settings == null) return; double x = settings.Left, y = settings.Top; settings.Close(); OpenSettings(false); settings.Left = x; settings.Top = y; }
         void OpenSettings(bool rename)
         {
             if (settings == null)
@@ -637,15 +639,15 @@ namespace Kotik
 
         void KeyWindow()
         {
-            var w = new Window { Resources = Look.Dress(), Background = Look.Paper, Foreground = Look.Ink, Title = "Мурсор: подключить Claude", SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true, FontSize = 14, FontFamily = new FontFamily("Segoe UI") };
+            var w = new Window { Resources = Look.Dress(), Background = Look.Paper, Foreground = Look.Ink, Title = Lang.T("Мурсор: подключить Claude"), SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true, FontSize = 14, FontFamily = new FontFamily("Segoe UI") };
             var p = new StackPanel { Margin = new Thickness(20), Width = 400 };
-            p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = "С ключом Claude API кот понимает обычную речь, а не только простые команды. Ключ создаётся на platform.claude.com, каждый ответ оплачивается с вашего счёта там. В Claude уходят только ваши сообщения коту, его состояние и то, что он запомнил." });
+            p.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Text = Lang.T("С ключом Claude API кот понимает обычную речь, а не только простые команды. Ключ создаётся на platform.claude.com, каждый ответ оплачивается с вашего счёта там. В Claude уходят только ваши сообщения коту, его состояние и то, что он запомнил.") });
             var box = new PasswordBox { Margin = new Thickness(0, 14, 0, 14), Padding = new Thickness(6) };
-            System.Windows.Automation.AutomationProperties.SetName(box, "Ключ Claude API");
+            System.Windows.Automation.AutomationProperties.SetName(box, Lang.T("Ключ Claude API"));
             p.Children.Add(box);
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            var off = new Button { Content = "Отключить", Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsEnabled = mem.Key != "" };
-            var ok = new Button { Content = "Сохранить", Padding = new Thickness(14, 5, 14, 5), IsDefault = true };
+            var off = new Button { Content = Lang.T("Отключить"), Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 0, 8, 0), IsEnabled = mem.Key != "" };
+            var ok = new Button { Content = Lang.T("Сохранить"), Padding = new Thickness(14, 5, 14, 5), IsDefault = true };
             off.Click += delegate { mem.SetKey(""); Save(); w.Close(); };
             ok.Click += delegate { if (box.Password.Trim() != "") { mem.SetKey(box.Password.Trim()); Save(); } w.Close(); };
             row.Children.Add(off); row.Children.Add(ok); p.Children.Add(row);
@@ -777,6 +779,7 @@ namespace Kotik
         [STAThread]
         static void Main(string[] args)
         {
+            Lang.Use("");
             if (args.Length == 2 && args[0] == "--sheet") { WriteSheet(args[1]); return; }
             if (args.Length == 2 && args[0] == "--setup-look")
             {

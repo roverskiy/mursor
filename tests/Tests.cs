@@ -25,7 +25,7 @@ namespace Kotik
         static bool Until(Cat c, WorldState w, double sec, Func<bool> f) { for (double t = 0; t < sec; t += 1 / 60.0) { c.Tick(1 / 60.0, w); if (f()) return true; } return false; }
 
         static int Main()
-        {
+        { Lang.Use("ru");
             // Долгая жизнь в меняющемся мире
             var seen = new HashSet<Act>(); bool broken = false; string how = ""; int onWin = 0;
             for (int seed = 0; seed < 12; seed++)
@@ -309,6 +309,22 @@ namespace Kotik
             }
             Check(whirls >= 1 && whirls <= 6, "сам гоняется за хвостом изредка: " + whirls + " за три часа"); idle.Command("sit", calmW); idle.Command("spin", calmW); Check(idle.Act == Act.Spin, "по просьбе ловит свой хвост"); Check(strolls > 50 && quickBack * 10 < strolls, "после прогулки не разворачивается сразу обратно: " + quickBack + " из " + strolls);
             Check(Memory.Days(1) == "день" && Memory.Days(3) == "дня" && Memory.Days(5) == "дней" && Memory.Days(12) == "дней" && Memory.Days(21) == "день", "дни склоняются правильно");
+            // Украинский язык
+            var ukMem = new Memory(); var ukMind = new Mind(ukMem); var ukCat = new Cat(6); Lang.Use("uk"); string alien = "";
+            foreach (KeyValuePair<string, string> ukPair in Lang.All) if (ukPair.Value.Trim() == "" || ukPair.Value.IndexOfAny("ыэёъЫЭЁЪ".ToCharArray()) >= 0 || ukPair.Key.Contains("{0}") != ukPair.Value.Contains("{0}") || ukPair.Key.Contains("{1}") != ukPair.Value.Contains("{1}")) alien += ukPair.Key + "; ";
+            Check(alien == "", "в украинском переводе нет русских букв и пропусков " + alien);
+            string[] orders = { "Іди сюди!", "come", "кицю, до мене", "come", "давай пограємо", "play", "пора спати", "sleep", "злови хвіст", "spin", "принеси м’яч", "ball", "злови метелика", "moth", "хочеш їсти?", "eat", "стрибни", "jump", "погуляй", "walk", "сядь", "sit", "вмийся", "groom", "поточи кігтики", "scratch", "потанцюй", "dance", "покажи животик", "roll", "зроби масаж", "knead", "позіхни", "yawn", "почухай вушко", "itch", "потягнися", "stretch", "лізь у коробку", "box", "приляж", "cot", "лягай спати", "sleep" }; string ukLost = "";
+            for (int n = 0; n < orders.Length; n += 2) { Reply got2 = ukMind.Simple(orders[n], ukCat); if (got2.Action != orders[n + 1]) ukLost += orders[n] + " → " + got2.Action + "; "; }
+            Check(ukLost == "", "понимает команды по-украински " + ukLost);
+            ukMind.Simple("мене звати Мар’яна", ukCat); Check(ukMem.Owner == "Мар’яна" && ukMind.Simple("запам'ятай, що я люблю чай", ukCat).Remember == "я люблю чай", "запоминает имя и слова по-украински");
+            Check(ukMind.Quick("чому коти муркочуть?", ukCat) == null && ukMind.Quick("не стрибай", ukCat) == null && ukMind.Quick("іди до мене", ukCat).Action == "come", "украинские вопросы достаются нейронке, команды — сразу");
+            string ukLeft = ""; string[] whys = { "hungry", "thanks", "caught", "owntail", "purr", "wake", "bored", "typing", "watch", "hello", "back", "dinner", "box", "cot", "icon", "tail", "moth", "fell", "ball", "nofood" }, asks = { "привіт", "як справи", "хто ти", "що ти знаєш", "гарний котик", "геть", "дякую", "абракадабра", "иди сюда", "поймай хвост" };
+            var known = new HashSet<string>(); foreach (KeyValuePair<string, string> ukPair in Lang.All) known.Add(ukPair.Value.Replace("{0}", ", Мар’яна")); 
+            for (int n = 0; n < 40; n++) foreach (string w0 in whys) { string said2 = ukMind.Remark(w0); if (!known.Contains(said2)) ukLeft += said2 + "; "; }
+            for (int n = 0; n < 40; n++) foreach (string a0 in asks) { string said2 = ukMind.Simple(a0, ukCat).Say; if (said2.IndexOfAny("ыэёъЫЭЁЪ".ToCharArray()) >= 0 || said2 == "" || Lang.Knows(said2) && Lang.T(said2) != said2) ukLeft += said2 + "; "; }
+            Check(ukLeft == "", "все реплики переведены " + ukLeft); Check(ukMind.LocalRequest("привіт", ukCat).Contains("українською"), "нейронку просит отвечать по-украински");
+            Lang.Use("ru"); Check(ukMind.Simple("іди сюди", ukCat).Action == "come" && ukMind.Simple("дякую", ukCat).Say == "Мур, обращайся", "по-украински понимает и с русским языком, отвечает по-русски");
+            var ukDraft = new Memory { Lang = "uk" }; Check(!ukDraft.SameLook(new Memory()) && js.Deserialize<Memory>(js.Serialize(ukDraft)).Lang == "uk" && js.Deserialize<Memory>("{\"Name\":\"Мурзик\"}").Lang == "", "язык сохраняется, а старая память читается");
             Console.WriteLine(bad == 0 ? "Всё в порядке" : "Ошибок: " + bad);
             return bad;
         }

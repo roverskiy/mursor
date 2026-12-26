@@ -34,13 +34,13 @@ namespace Kotik
 <ControlTemplate.Triggers><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='B' Property='Background' Value='#FFD3A6'/></Trigger><Trigger Property='IsPressed' Value='True'><Setter TargetName='B' Property='Background' Value='#F8BF87'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter Property='Opacity' Value='0.45'/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 </ResourceDictionary>";
         public static ResourceDictionary Dress() { return (ResourceDictionary)XamlReader.Parse(Styles); }
-        public static TextBlock Text(string s, double size, Brush b, bool bold) { return new TextBlock { Text = s, FontSize = size, Foreground = b, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }; }
+        public static TextBlock Text(string s, double size, Brush b, bool bold) { return new TextBlock { Text = Lang.T(s), FontSize = size, Foreground = b, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap }; }
     }
 
     /// <summary>Что окно настроек умеет попросить у программы.</summary>
     public sealed class SettingsLinks
     {
-        public Action Changed = delegate { }, Key = delegate { }, ToggleAuto = delegate { };
+        public Action Reopen = delegate { }, Changed = delegate { }, Key = delegate { }, ToggleAuto = delegate { };
         public Action<double> Sample = delegate { };
         public Action<string> Renamed = delegate { };
         public Brain Brain; public Func<string> BrainError = () => null; public Action Teach = delegate { }, Unteach = delegate { };
@@ -54,13 +54,13 @@ namespace Kotik
         readonly Memory real, mem; Memory start; bool auto; readonly Cat cat; readonly SettingsLinks link;
         readonly CatView model = new CatView { Doll = true }; readonly System.Windows.Shapes.Ellipse rug = new System.Windows.Shapes.Ellipse { Fill = Look.Of("#C3D2F4") }; readonly Cat doll = new Cat(3); readonly TextBox name; readonly Border[] fill = new Border[4];
         readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) }; DateTime was = DateTime.UtcNow;
-        readonly TextBlock keyText = Look.Text("", 13.5, Look.Ink, false), days = Look.Text("", 12.5, Look.Faint, false); readonly Button brainButton = new Button { Margin = new Thickness(8, 0, 0, 0) }, keyButton = new Button { Margin = new Thickness(8, 0, 0, 0) }, apply = new Button { Content = "Применить" }, undo = new Button { Content = "Отменить" };
+        readonly TextBlock keyText = Look.Text("", 13.5, Look.Ink, false), days = Look.Text("", 12.5, Look.Faint, false); readonly Button brainButton = new Button { Margin = new Thickness(8, 0, 0, 0) }, keyButton = new Button { Margin = new Thickness(8, 0, 0, 0) }, apply = new Button { Content = Lang.T("Применить") }, undo = new Button { Content = Lang.T("Отменить") };
         public FrameworkElement Sheet;
 
         public SettingsWindow(Memory m, Cat c, SettingsLinks l)
         {
-            real = m; mem = m.Copy(); start = m.Copy(); cat = c; link = l; auto = link.Auto(); // mem — черновик
-            Title = "Настройки котика"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
+            real = m; mem = m.Copy(); if (mem.Lang == "") mem.Lang = Lang.Code; start = mem.Copy(); cat = c; link = l; auto = link.Auto(); // mem — черновик
+            Title = Lang.T("Настройки котика"); WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
             SizeToContent = SizeToContent.WidthAndHeight; WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
             // Слева — сам кот, кличка и самочувствие
@@ -70,7 +70,7 @@ namespace Kotik
             left.Children.Add(stage);
             left.Children.Add(Label("Кличка"));
             name = new TextBox { Text = mem.Name, MaxLength = 24, FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = Look.Ink, BorderThickness = new Thickness(0), Background = Brushes.Transparent, TextAlignment = TextAlignment.Center, CaretBrush = Look.Ink };
-            AutomationProperties.SetName(name, "Кличка кота");
+            AutomationProperties.SetName(name, Lang.T("Кличка кота"));
             var frame = new Border { Child = name, Background = Brushes.White, BorderBrush = Look.Of("#A4B9E8"), BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(13), Padding = new Thickness(8, 5, 8, 6), Margin = new Thickness(0, 3, 0, 5) };
             name.GotKeyboardFocus += delegate { frame.BorderBrush = Look.Warm; };
             name.LostKeyboardFocus += delegate { frame.BorderBrush = Look.Of("#A4B9E8"); if (Memory.Clean(name.Text) == "") name.Text = mem.Name; };
@@ -90,7 +90,7 @@ namespace Kotik
             // Справа — настройки
             var right = new StackPanel { Width = 452, Margin = new Thickness(18, 14, 18, 18) };
             var head = new Grid { Margin = new Thickness(4, 0, 0, 8) }; head.Children.Add(Look.Text("Настройки", 20, Look.Ink, true));
-            var close = new Button { Content = "✕", Width = 32, Height = 32, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Right, Background = Brushes.Transparent, IsCancel = true }; AutomationProperties.SetName(close, "Закрыть"); close.Click += delegate { Close(); };
+            var close = new Button { Content = "✕", Width = 32, Height = 32, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Right, Background = Brushes.Transparent, IsCancel = true }; AutomationProperties.SetName(close, Lang.T("Закрыть")); close.Click += delegate { Close(); };
             head.Children.Add(close); right.Children.Add(head);
 
             var look = new StackPanel();
@@ -129,13 +129,15 @@ namespace Kotik
                 Switch("Толкает курсор", mem.Nudge, delegate(bool on) { mem.Nudge = on; Done(); }), Switch("Прилетают бабочки", mem.Moths, delegate(bool on) { mem.Moths = on; Done(); }),
                 Switch("Вместе с Windows", auto, delegate(bool on) { auto = on; Done(); })
             };
-            all[4].ToolTip = "Запускать котика при включении компьютера";
+            all[4].ToolTip = Lang.T("Запускать котика при включении компьютера");
             for (int i = 0; i < all.Length; i++) { Grid.SetRow(all[i], i / 2); Grid.SetColumn(all[i], i % 2 * 2); ways.Children.Add(all[i]); }
             right.Children.Add(Card(ways));
 
             var brain = new DockPanel(); foreach (Button b in new[] { keyButton, brainButton }) { DockPanel.SetDock(b, Dock.Right); brain.Children.Add(b); }
             brainButton.Click += delegate { TeachClick(); }; keyText.VerticalAlignment = VerticalAlignment.Center; brain.Children.Add(keyText); keyButton.Click += delegate { link.Key(); };
-            right.Children.Add(Card(brain));
+            var words = new DockPanel { Margin = new Thickness(0, 0, 0, 8) }; var tongue = Parts("", new[] { "Русский", "Українська" }, new double[] { 0, 1 }, Lang.Uk ? 1 : 0, delegate(double v) { mem.Lang = v == 1 ? "uk" : "ru"; Done(); });
+            tongue.Children.RemoveAt(0); tongue.Margin = new Thickness(0); tongue.Width = 236; DockPanel.SetDock(tongue, Dock.Right); words.Children.Add(tongue); TextBlock tag = Look.Text("Язык", 13.5, Look.Ink, false); tag.VerticalAlignment = VerticalAlignment.Center; words.Children.Add(tag);
+            var speech = new StackPanel(); speech.Children.Add(words); speech.Children.Add(brain); right.Children.Add(Card(speech));
 
             var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 2, 0, 0) };
             foreach (Button b in new[] { undo, apply }) { b.MinWidth = 118; b.Margin = new Thickness(10, 0, 0, 0); b.FontWeight = FontWeights.SemiBold; foot.Children.Add(b); }
@@ -179,10 +181,10 @@ namespace Kotik
         /// <summary>«Применить»: черновик становится настоящими настройками.</summary>
         void Commit()
         {
-            string s = Memory.Clean(name.Text); bool renamed = s != "" && s != start.Name; if (s != "") mem.Name = s;
+            string s = Memory.Clean(name.Text); bool spoke = mem.Lang != start.Lang, renamed = s != "" && s != start.Name; if (s != "") mem.Name = s;
             if (!Dirty) { name.Text = mem.Name; return; }
             real.TakeLook(mem); if (renamed) real.Name = s; if (auto != link.Auto()) link.ToggleAuto();
-            link.Changed(); start = real.Copy(); name.Text = real.Name; Done(); if (renamed) link.Renamed(s);
+            link.Changed(); start = real.Copy(); name.Text = real.Name; Done(); if (renamed) link.Renamed(s); if (spoke) link.Reopen();
         }
 
         void Done() { Refresh(); Marks(); }
@@ -195,12 +197,12 @@ namespace Kotik
             model.Collar = mem.Collar > 0 && mem.Collar < link.Collars.Length ? (Color?)link.Collars[mem.Collar] : null;
             bool on = link.HasKey(), own = link.Brain != null && link.Brain.Ready, busy = link.Brain != null && link.Brain.Loading; string bad = link.BrainError();
             if (DateTime.UtcNow > sureTill) sure = false;
-            keyText.Text = busy ? "Учится болтать: " + (int)(link.Brain.Progress * 100) + "%" : !string.IsNullOrEmpty(bad) ? "Не вышло: " + bad : on ? "Отвечает Claude" : own ? "Болтает сам, без интернета" : "Знает простые команды";
-            keyText.TextWrapping = TextWrapping.Wrap; keyButton.Content = on ? "Claude ✓" : "Claude…"; keyButton.ToolTip = "Подключить Claude своим ключом";
-            brainButton.Content = busy ? "Остановить" : own ? sure ? "Точно убрать?" : "Забыть речь" : "Научить болтать · 3 ГБ";
-            brainButton.ToolTip = own ? "Стереть нейронку с диска и освободить 3 ГБ" : "Скачать нейронку. Она работает на этом компьютере: без интернета, ключей и оплаты. Нужно около 4 ГБ свободной памяти";
+            keyText.Text = busy ? Lang.F("Учится болтать: {0}%", (int)(link.Brain.Progress * 100)) : !string.IsNullOrEmpty(bad) ? Lang.F("Не вышло: {0}", bad) : on ? Lang.T("Отвечает Claude") : own ? Lang.T("Болтает сам, без интернета") : Lang.T("Знает простые команды");
+            keyText.TextWrapping = TextWrapping.Wrap; keyButton.Content = on ? "Claude ✓" : "Claude…"; keyButton.ToolTip = Lang.T("Подключить Claude своим ключом");
+            brainButton.Content = busy ? Lang.T("Остановить") : own ? sure ? Lang.T("Точно убрать?") : Lang.T("Забыть речь") : Lang.T("Научить болтать · 3 ГБ");
+            brainButton.ToolTip = own ? Lang.T("Стереть нейронку с диска и освободить 3 ГБ") : Lang.T("Скачать нейронку. Она работает на этом компьютере: без интернета, ключей и оплаты. Нужно около 4 ГБ свободной памяти");
             if (real.Name != start.Name && Memory.Clean(name.Text) == start.Name) { start.Name = mem.Name = real.Name; name.Text = real.Name; } // сменили словами в разговоре
-            int n = Math.Max(1, (int)(DateTime.UtcNow - mem.Born.ToUniversalTime()).TotalDays + 1); days.Text = "С тобой уже " + n + " " + Memory.Days(n);
+            int n = Math.Max(1, (int)(DateTime.UtcNow - mem.Born.ToUniversalTime()).TotalDays + 1); days.Text = Lang.F("С тобой уже {0} {1}", n, Lang.T(Memory.Days(n)));
         }
 
         /// <summary>Кукла того же размера, что и кот на экране; маленькая стоит чуть выше, чтобы быть посередине.</summary>
@@ -228,13 +230,13 @@ namespace Kotik
 
         static CheckBox Switch(string text, bool on, Action<bool> act)
         {
-            var c = new CheckBox { Content = text, IsChecked = on }; c.Checked += delegate { act(true); }; c.Unchecked += delegate { act(false); }; return c;
+            var c = new CheckBox { Content = Lang.T(text), IsChecked = on }; c.Checked += delegate { act(true); }; c.Unchecked += delegate { act(false); }; return c;
         }
 
         static RadioButton Pick(string group, UIElement pic, string title, bool on, Action act)
         {
-            var r = new RadioButton { GroupName = group, Content = pic, ToolTip = title, IsChecked = on, Margin = new Thickness(0, 0, 3, 0) }; r.SetResourceReference(StyleProperty, "Round");
-            AutomationProperties.SetName(r, title); r.Checked += delegate { act(); }; return r;
+            var r = new RadioButton { GroupName = group, Content = pic, ToolTip = Lang.T(title), IsChecked = on, Margin = new Thickness(0, 0, 3, 0) }; r.SetResourceReference(StyleProperty, "Round");
+            AutomationProperties.SetName(r, Lang.T(title)); r.Checked += delegate { act(); }; return r;
         }
 
         static StackPanel Parts(string title, string[] names, double[] values, double now, Action<double> act)
@@ -243,7 +245,7 @@ namespace Kotik
             var g = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
             for (int i = 0; i < names.Length; i++)
             {
-                double v = values[i]; var r = new RadioButton { GroupName = title, Content = names[i], IsChecked = Math.Abs(now - v) < 0.01 }; r.SetResourceReference(StyleProperty, "Part"); r.Checked += delegate { act(v); }; g.Children.Add(r);
+                double v = values[i]; var r = new RadioButton { GroupName = title, Content = Lang.T(names[i]), IsChecked = Math.Abs(now - v) < 0.01 }; r.SetResourceReference(StyleProperty, "Part"); r.Checked += delegate { act(v); }; g.Children.Add(r);
             }
             p.Children.Add(new Border { Child = g, Background = Look.Paper, CornerRadius = new CornerRadius(12), Padding = new Thickness(2), Margin = new Thickness(0, 3, 0, 0) }); return p;
         }

@@ -49,7 +49,7 @@ namespace Kotik
                 try
                 {
                     Directory.CreateDirectory(Home); string root = Path.GetPathRoot(Path.GetFullPath(Home));
-                    if (new DriveInfo(root).AvailableFreeSpace < Total + 500000000L) throw new IOException("на диске " + root + " мало места, нужно около " + Math.Ceiling((Total + 500000000L) / 1e9) + " ГБ");
+                    if (new DriveInfo(root).AvailableFreeSpace < Total + 500000000L) throw new IOException(Lang.F("на диске {0} мало места, нужно около {1} ГБ", root, Math.Ceiling((Total + 500000000L) / 1e9)));
                     if (File.Exists(Exe)) Interlocked.Add(ref got, Motor.Size);
                     else
                     {
@@ -60,7 +60,7 @@ namespace Kotik
                     Take(Weights);
                 }
                 catch (OperationCanceledException) { error = ""; }
-                catch (WebException) { error = "нет связи, попробуй ещё раз: скачивание продолжится с того же места"; }
+                catch (WebException) { error = Lang.T("нет связи, попробуй ещё раз: скачивание продолжится с того же места"); }
                 catch (Exception e) { error = e.Message; }
                 busy = false; done(error);
             }) { IsBackground = true };
@@ -98,7 +98,7 @@ namespace Kotik
                 catch (IOException) { if (stop) throw new OperationCanceledException(); if (tries >= 5) throw; Thread.Sleep(1000 << tries); }
             }
             string sum; using (var sha = new SHA256CryptoServiceProvider()) using (Stream f = File.OpenRead(part)) sum = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-            if (sum != p.Hash) { File.Delete(part); throw new IOException("файл пришёл повреждённым, попробуй ещё раз"); }
+            if (sum != p.Hash) { File.Delete(part); throw new IOException(Lang.T("файл пришёл повреждённым, попробуй ещё раз")); }
             if (File.Exists(file)) File.Delete(file); File.Move(part, file); return file;
         }
 
@@ -123,9 +123,9 @@ namespace Kotik
                 Tie(server);
                 for (int n = 0; ; n++)
                 {
-                    if (server.HasExited) throw new IOException("нейронка не запустилась");
+                    if (server.HasExited) throw new IOException(Lang.T("нейронка не запустилась"));
                     try { var q = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/health"); q.Proxy = null; q.Timeout = 1000; using (q.GetResponse()) break; } catch (WebException) { }
-                    if (n > 600) { server.Kill(); throw new IOException("нейронка слишком долго просыпается"); }
+                    if (n > 600) { server.Kill(); throw new IOException(Lang.T("нейронка слишком долго просыпается")); }
                     Thread.Sleep(100);
                 }
                 used = DateTime.UtcNow;
@@ -151,7 +151,7 @@ namespace Kotik
                 string text; using (WebResponse a = q.GetResponse()) using (var r = new StreamReader(a.GetResponseStream(), Encoding.UTF8)) text = r.ReadToEnd();
                 lock (gate) used = DateTime.UtcNow; return Parse(text);
             }
-            catch (Exception e) { error = e is IOException ? e.Message : "нейронка не ответила"; return null; }
+            catch (Exception e) { error = e is IOException ? e.Message : Lang.T("нейронка не ответила"); return null; }
         }
 
         public static Reply Parse(string json)
@@ -159,7 +159,7 @@ namespace Kotik
             var js = new JavaScriptSerializer(); var o = (Dictionary<string, object>)js.DeserializeObject(json);
             var one = (Dictionary<string, object>)((object[])o["choices"])[0]; string text = (string)((Dictionary<string, object>)one["message"])["content"];
             var r = (Dictionary<string, object>)js.DeserializeObject(text); var a = new Reply { Say = ((string)r["say"]).Trim(), Action = (string)r["action"] };
-            if (Array.IndexOf(Mind.Actions, a.Action) < 0) a.Action = "none"; if (a.Say == "") a.Say = "Мяу?"; return a;
+            if (Array.IndexOf(Mind.Actions, a.Action) < 0) a.Action = "none"; if (a.Say == "") a.Say = Lang.T("Мяу?"); return a;
         }
 
         // Если кот внезапно закроется, Windows сама закроет и нейронку

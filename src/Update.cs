@@ -30,17 +30,17 @@ namespace Kotik
 
         public static Button Make()
         {
-            string found = null; var b = new Button { Content = "Проверить обновления", ToolTip = "Сейчас стоит версия " + Setup.Version };
+            string found = null; var b = new Button { Content = Lang.T("Проверить обновления"), ToolTip = Lang.F("Сейчас стоит версия {0}", Setup.Version) };
             b.Click += delegate
             {
-                if (found != null) { try { Process.Start(Page); } catch (Exception) { b.Content = "Браузер не открылся"; } return; }
-                b.IsEnabled = false; b.Content = "Проверяю…";
+                if (found != null) { try { Process.Start(Page); } catch (Exception) { b.Content = Lang.T("Браузер не открылся"); } return; }
+                b.IsEnabled = false; b.Content = Lang.T("Проверяю…");
                 ThreadPool.QueueUserWorkItem(delegate
                 {
                     string news = null, text;
-                    try { news = Newer(Load(), Setup.Version); text = news == null ? "Версия " + Setup.Version + " — последняя" : "Открыть версию " + news; }
-                    catch (Exception) { text = "Нет связи, ещё раз?"; }
-                    b.Dispatcher.BeginInvoke(new Action(delegate { found = news; b.Content = text; b.IsEnabled = true; if (news != null) b.ToolTip = "Откроется страница загрузки на GitHub"; }));
+                    try { news = Newer(Load(), Setup.Version); text = news == null ? Lang.F("Версия {0} — последняя", Setup.Version) : Lang.F("Открыть версию {0}", news); }
+                    catch (Exception) { text = Lang.T("Нет связи, ещё раз?"); }
+                    b.Dispatcher.BeginInvoke(new Action(delegate { found = news; b.Content = text; b.IsEnabled = true; if (news != null) b.ToolTip = Lang.T("Откроется страница загрузки на GitHub"); }));
                 });
             };
             return b;
